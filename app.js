@@ -164,7 +164,7 @@ function renderStories(){
  box.innerHTML=state.stories.map((s,i)=>{
   const complete=fields.every(([key])=>String(s[key]||'').trim());
   const status=s.status==='verified'?'VERIFIED BY CANDIDATE':s.status==='edited'?'EDITED · NOT VERIFIED':'DRAFT · REVIEW REQUIRED';
-  return `<article class="story-card" data-story="${i}">
+  return `<article class="story-card">
    <header class="story-card-header">
     <div class="story-title-wrap"><span class="story-index">STORY ${String(i+1).padStart(2,'0')}</span><input class="story-title-input" data-story-title="${i}" value="${esc(s.title||'')}" aria-label="Story title" placeholder="Give this story a clear title"></div>
     <span class="draft-label">${status}</span>
