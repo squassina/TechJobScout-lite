@@ -73,7 +73,7 @@ async function fetchBoard(b,signal){
  }else if(b.ats==='smartrecruiters')raw.detailStats={requested:0,analyzed:0,failed:0,skipped:0};
  return raw;
 }
-function enrichJob(j){j={...j,description:stripHtml(j.description||'')};const c=currentCriteria();const s=scoreJob(j,c,state.profile);const cluster=clusterFor(j.title);const candidateSkills=state.profile.skills||[];const overlap=candidateSkills.filter(k=>hasTerm(k,j.description+' '+j.title));return {...j,...s,cluster,overlap,demands:extractDemands(j.description),displayAttributes:deriveJobAttributes(j)};}
+function enrichJob(j,criteria){j={...j,description:stripHtml(j.description||'')};const s=scoreJob(j,criteria,state.profile);const cluster=clusterFor(j.title);const candidateSkills=state.profile.skills||[];const overlap=candidateSkills.filter(k=>hasTerm(k,j.description+' '+j.title));return {...j,...s,cluster,overlap,demands:extractDemands(j.description),displayAttributes:deriveJobAttributes(j)};}
 
 
 
@@ -87,7 +87,7 @@ async function runSearch(){
   if(!isSessionOperationCurrent(operation))return;
   renderBoardErrors();
   const detailStats=settled.reduce((sum,r)=>{const s=r.jobs?.detailStats;if(s){sum.requested+=s.requested;sum.analyzed+=s.analyzed;sum.failed+=s.failed;sum.skipped+=s.skipped;}return sum;},{requested:0,analyzed:0,failed:0,skipped:0});
-  let combined=[];for(const r of settled){if(r.manual)continue;for(const j of r.jobs){if(!isLikelyRelevant(j,currentCriteria(),state.profile))continue;const enriched=enrichJob(j);if(enriched.score>=currentCriteria().min_score)combined.push(enriched);}}
+  const criteria=currentCriteria();let combined=[];for(const r of settled){if(r.manual)continue;for(const j of r.jobs){if(!isLikelyRelevant(j,criteria,state.profile))continue;const enriched=enrichJob(j,criteria);if(enriched.score>=criteria.min_score)combined.push(enriched);}}
   const seen=new Set();state.jobs=combined.filter(j=>{const k=jobKey(j);if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.company||'').localeCompare(String(b.company||''))||String(a.title||'').localeCompare(String(b.title||'')));
   $('jobCount').textContent=state.jobs.length;$('boardSuccess').textContent=`${success} / ${targets.filter(x=>x.ats!=='manual').length}`;$('searchStatus').textContent=state.searchErrors.length?`${state.searchErrors.length} board(s) could not be queried. Review each diagnostic for an invalid board slug, access restriction or network/CORS issue.`:'Search completed.';$('resultsMeta').textContent=`${state.jobs.length} roles · ${state.searchErrors.length} source errors · ${detailStats.analyzed} SmartRecruiters descriptions analyzed${detailStats.failed?`, ${detailStats.failed} failed`:''}${detailStats.skipped?`, ${detailStats.skipped} not fetched (200 limit)`:''} · results remain in this tab`;renderJobs();if(!state.jobs.length)toast('No matching roles found. Review source errors or broaden filters.');else toast(`${state.jobs.length} matching opportunities found.`);
  }catch(error){if(!signal.aborted)toast(error.message);}
