@@ -293,6 +293,8 @@ test('ATS normalizers retain published date, workplace, contract and salary meta
  assert.equal(ashby.workplace_type,'Remote');assert.equal(ashby.employment_type,'Full-time');assert.equal(ashby.publishedAt,'2026-11-09T00:00:00Z');
 });
 
+test('normalizeJobs keeps a missing location unknown instead of inventing Remote',()=>{const board={company:'Example',board:'example'};const job=normalizeJobs('greenhouse',{jobs:[{id:2,title:'Engineer',absolute_url:'https://example.com/job/2',content:'Build things'}]},board)[0];assert.equal(job.location,'');});
+
 
 test('job search status panel does not expose a standalone jobs.json download',()=>{const start=html.indexOf('class="card search-side"');const end=html.indexOf('</div></div>',start);const panel=html.slice(start,end);assert.doesNotMatch(panel,/exportJobs|Export jobs JSON/);});
 
