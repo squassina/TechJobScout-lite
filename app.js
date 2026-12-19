@@ -88,7 +88,7 @@ async function runSearch(){
   renderBoardErrors();
   const detailStats=settled.reduce((sum,r)=>{const s=r.jobs?.detailStats;if(s){sum.requested+=s.requested;sum.analyzed+=s.analyzed;sum.failed+=s.failed;sum.skipped+=s.skipped;}return sum;},{requested:0,analyzed:0,failed:0,skipped:0});
   let combined=[];for(const r of settled){if(r.manual)continue;for(const j of r.jobs){if(!isLikelyRelevant(j,currentCriteria(),state.profile))continue;const enriched=enrichJob(j);if(enriched.score>=currentCriteria().min_score)combined.push(enriched);}}
-  const seen=new Set();state.jobs=combined.filter(j=>{const k=jobKey(j);if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>b.score-a.score);
+  const seen=new Set();state.jobs=combined.filter(j=>{const k=jobKey(j);if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.company||'').localeCompare(String(b.company||''))||String(a.title||'').localeCompare(String(b.title||'')));
   $('jobCount').textContent=state.jobs.length;$('boardSuccess').textContent=`${success} / ${targets.filter(x=>x.ats!=='manual').length}`;$('searchStatus').textContent=state.searchErrors.length?`${state.searchErrors.length} board(s) could not be queried. Review each diagnostic for an invalid board slug, access restriction or network/CORS issue.`:'Search completed.';$('resultsMeta').textContent=`${state.jobs.length} roles · ${state.searchErrors.length} source errors · ${detailStats.analyzed} SmartRecruiters descriptions analyzed${detailStats.failed?`, ${detailStats.failed} failed`:''}${detailStats.skipped?`, ${detailStats.skipped} not fetched (200 limit)`:''} · results remain in this tab`;renderJobs();if(!state.jobs.length)toast('No matching roles found. Review source errors or broaden filters.');else toast(`${state.jobs.length} matching opportunities found.`);
  }catch(error){if(!signal.aborted)toast(error.message);}
  finally{finishSessionOperation(operation);if(activeSearchOperation===operation){activeSearchOperation=null;$('runSearch').disabled=false;$('runSearch').textContent='Search selected boards →';}}
@@ -124,7 +124,6 @@ function renderJobs(){
  if(filter==='high')jobs=jobs.filter(j=>j.score>=80);
  if(filter==='medium')jobs=jobs.filter(j=>j.score>=60&&j.score<80);
  jobs=filterJobsForDisplay(jobs,displayFilterValues());
- jobs.sort((a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.company||'').localeCompare(String(b.company||''))||String(a.title||'').localeCompare(String(b.title||'')));
  updateDisplayFilterCount();
  if(!state.jobs.length){
   box.innerHTML=`<div class="empty-state">${state.searched?'No jobs matched the search criteria. Check board errors or adjust your search preferences.':'Your matching opportunities will appear here.'}</div>`;
