@@ -305,3 +305,4 @@ test('job search status panel does not expose a standalone jobs.json download',(
 test('display skills keywords uses a same-height wrapping textarea and updates results while typing',()=>{assert.match(html,/<textarea id="displaySkills" rows="4"/);assert.match(css,/\.display-filter-grid textarea\s*\{[\s\S]*?height:\s*112px;[\s\S]*?overflow-y:\s*auto;[\s\S]*?overflow-wrap:\s*anywhere;/);assert.match(app,/#jobDisplayFilters input, #jobDisplayFilters select, #jobDisplayFilters textarea/);});
 
 test('Build profile does not reference the removed export jobs control',()=>{assert.doesNotMatch(app,/\$\('exportJobs'\)/);assert.match(app,/\$\('parseCv'\)\.onclick=\(\)=>refreshProfileFromCv/);});
+test('exported agent files use real newlines, not literal backslash-n',()=>{assert.doesNotMatch(app,/\\\\n/);});
