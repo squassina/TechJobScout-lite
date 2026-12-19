@@ -31,9 +31,11 @@ test('LLM configuration is BYO-key with direct model discovery and optional adva
 
 test('model selection is a disabled dropdown until API key is entered and base URL is advanced-only',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const ui=readFileSync(new URL('../llm-ui.js',import.meta.url),'utf8');assert.match(html,/<select id="model" disabled>/);assert.match(html,/<details class="advanced-connection">/);assert.match(ui,/addEventListener\('input'/);assert.match(ui,/setTimeout\(loadModels,700\)/);assert.match(ui,/populateModels\(names\)/);});
 
-test('Gemini defaults use rolling aliases and filter restricted legacy 2.5/2.0 models',()=>{const ui=readFileSync(new URL('../llm-ui.js',import.meta.url),'utf8');assert.match(app,/gemini:\{model:'gemini-flash-latest'/);assert.match(ui,/gemini-flash-latest/);assert.match(ui,/gemini-flash-lite-latest/);assert.ok(ui.includes("filter(id=>!/^gemini-(?:2\\.0|2\\.5)-/"));});
+test('Gemini defaults use rolling aliases and filter restricted legacy 2.5/2.0 models',()=>{const ui=readFileSync(new URL('../llm-ui.js',import.meta.url),'utf8'),providers=readFileSync(new URL('../src/core/providers.js',import.meta.url),'utf8');assert.match(providers,/gemini:\{[^}]*'gemini-flash-latest'/);assert.match(providers,/gemini-flash-lite-latest/);assert.ok(ui.includes("filter(id=>!/^gemini-(?:2\\.0|2\\.5)-/"));});
 
-test('provider defaults prefer rolling latest aliases where officially supported',()=>{assert.match(app,/openai:\{model:'chat-latest'/);assert.match(app,/gemini:\{model:'gemini-flash-latest'/);assert.match(app,/deepseek:\{model:'deepseek-flash'/);});
+test('provider defaults prefer rolling latest aliases where officially supported',()=>{const providers=readFileSync(new URL('../src/core/providers.js',import.meta.url),'utf8');assert.match(providers,/openai:\{[^}]*'chat-latest'/);assert.match(providers,/gemini:\{[^}]*'gemini-flash-latest'/);assert.match(providers,/deepseek:\{[^}]*'deepseek-flash'/);});
+
+test('provider defaults live in one shared module consumed by app and UI',()=>{const providers=readFileSync(new URL('../src/core/providers.js',import.meta.url),'utf8'),ui=readFileSync(new URL('../llm-ui.js',import.meta.url),'utf8');assert.match(providers,/export const PROVIDERS = \{/);assert.match(app,/from '\.\/src\/core\/providers\.js'/);assert.match(ui,/from '\.\/src\/core\/providers\.js'/);assert.doesNotMatch(app,/const PROVIDERS = \{/);assert.doesNotMatch(ui,/const defaults = \{/);});
 
 
 test('GitHub Pages artifact includes every browser entry module',()=>{const workflow=readFileSync(new URL('../.github/workflows/deploy-pages.yml',import.meta.url),'utf8');assert.match(workflow,/cp index\.html styles\.css app\.js llm-ui\.js site\//);});

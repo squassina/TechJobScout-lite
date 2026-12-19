@@ -1,16 +1,8 @@
 /* Model selection is populated only after the user supplies their own key.
  * TechJobScout does not provide or pay for LLM usage; advanced endpoints include LiteLLM Proxy.
  */
+import { PROVIDERS } from './src/core/providers.js';
 const $ = id => document.getElementById(id);
-const defaults = {
- openai:{base:'https://api.openai.com',models:['chat-latest']},
- gemini:{base:'https://generativelanguage.googleapis.com',models:['gemini-flash-latest','gemini-flash-lite-latest']},
- anthropic:{base:'https://api.anthropic.com',models:['claude-sonnet-5']},
- deepseek:{base:'https://api.deepseek.com',models:['deepseek-flash']},
- kimi:{base:'https://api.moonshot.cn',models:['kimi-k2.5','kimi-k2-turbo-preview']},
- ollama:{base:'http://localhost:11434',models:[]},
- 'openai-compatible':{base:'http://localhost:4000',models:[]}
-};
 const provider=()=>$('provider').value;
 const isLocal=()=>provider()==='ollama';
 const isCustom=()=>provider()==='openai-compatible';
@@ -19,11 +11,11 @@ let debounce;
 let requestVersion=0;
 const MODEL_REQUEST_TIMEOUT_MS=15000;
 async function fetchModelList(url,options){let lastError;for(let attempt=0;attempt<2;attempt++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),MODEL_REQUEST_TIMEOUT_MS);try{const response=await fetch(url,{...options,signal:controller.signal});if(![429,502,503,504].includes(response.status)||attempt===1)return response;await new Promise(resolve=>setTimeout(resolve,500));}catch(error){lastError=error;if(attempt===1)throw error;}finally{clearTimeout(timer);}}throw lastError||new Error('Model discovery failed.');}
-function baseUrl(){return usesAdvancedUrl()?($('baseUrl').value.trim()||defaults[provider()].base):defaults[provider()].base;}
+function baseUrl(){return usesAdvancedUrl()?($('baseUrl').value.trim()||PROVIDERS[provider()].base):PROVIDERS[provider()].base;}
 function status(message){$('settingsStatus').textContent=message;}
 function lockModel(message){const select=$('model');select.replaceChildren();const o=document.createElement('option');o.value='';o.textContent='Enter API key to load available models';select.append(o);select.disabled=true;$('modelHelp').textContent=message;}
 function showSuggested(message){
- const list=defaults[provider()].models,select=$('model');select.replaceChildren();
+ const list=PROVIDERS[provider()].models,select=$('model');select.replaceChildren();
  select.disabled=!list.length;
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=list.length?'Choose a suggested model (live discovery unavailable)':'No models found — check your local endpoint';select.append(placeholder);
  list.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=id;select.append(o);});
@@ -58,7 +50,7 @@ async function loadModels(){
  finally{if(version===requestVersion){button.disabled=false;button.textContent='Refresh models';}}
 }
 function updateProviderUi(){
- const p=provider(),details=document.querySelector('.advanced-connection');details.open=usesAdvancedUrl();$('baseUrl').value=defaults[p].base;
+ const p=provider(),details=document.querySelector('.advanced-connection');details.open=usesAdvancedUrl();$('baseUrl').value=PROVIDERS[p].base;
  showSuggested(usesAdvancedUrl()?'Configure the local endpoint, then load its models.':'Enter your API key; available models will load automatically.');
  if($('apiKey').value.trim()||isLocal()||isCustom())loadModels();
 }
