@@ -8,6 +8,7 @@ import { clusterFor, extractDemands, jobKey } from '../src/jobs/analysis.js';
 import { deriveJobAttributes, filterJobsForDisplay } from '../src/jobs/display-filters.js';
 import { duplicatePairs, normalizeTitle, screenNearDuplicates } from '../src/jobs/dedup.js';
 import { nearMissCandidates, screenNearMisses } from '../src/jobs/recheck.js';
+import { screenThinStories } from '../src/star/thin.js';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../app.js',import.meta.url),'utf8'),css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 test('native ES module entrypoint',()=>{assert.match(html,/<script type="module" src="app.js"><\/script>/);assert.ok(readFileSync(new URL('../styles.css',import.meta.url),'utf8').length>1000);});
 test('text helpers normalize accents and reject unsafe URLs',()=>{assert.equal(words('Tecnologia Ágil'),'tecnologia agil');assert.equal(hasTerm('data science','Senior Data Science Lead'),true);assert.equal(safeHref('javascript:alert(1)'),'#');});
@@ -92,6 +93,19 @@ test('near-miss recheck keeps only 25-to-gate jobs, capped, and asks consent fir
  assert.match(recheckSource,/Privacy consent: send your skills and target roles, plus these/);
  assert.match(recheckSource,/INCLUDE_AT = 0\.6/);
  assert.doesNotMatch(recheckSource,/resume_text|state\.cv|candidateProfile/i);
+});
+
+test('thin-story check no-ops without a key and flags incomplete stories',async()=>{
+ const story={title:'Outage',situation:'Outages cost money.',task:'I owned reliability.',action:'I added health checks.',result:'Outages stopped.'};
+ const r=await screenThinStories([story],'');
+ assert.deepEqual(r.flagged,[]);assert.equal(r.error,null);
+ assert.equal(story.needsDetail,undefined);
+ assert.match(app,/screenThinStories\(state\.stories,typesafeKey,operation\.controller\.signal\)/);
+ assert.match(app,/NEEDS DETAIL/);
+ assert.match(app,/story\.needsDetail=false/);
+ const thinSource=readFileSync(new URL('../src/star/thin.js',import.meta.url),'utf8');
+ assert.match(thinSource,/FLAG_BELOW = 0\.5/);
+ assert.doesNotMatch(thinSource,/state\.cv|resume_text/i);
 });
 
 test('job review screens link to each other and Prepare STAR copies the selected job description into JD analysis',()=>{assert.match(app,/function prepareJobAnalysis\(key\)/);assert.match(app,/\$\('jdText'\)\.value=description/);assert.match(app,/id="quickPrepareStar"/);assert.match(app,/id="jobBackToQuickView"/);assert.match(app,/id="jobToStar"/);assert.match(html,/id="backToOpportunity"/);assert.match(app,/backToOpportunity/);});
