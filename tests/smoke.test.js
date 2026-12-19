@@ -6,6 +6,7 @@ import { locationAllowed, isLikelyRelevant, scoreJob } from '../src/jobs/matchin
 import { normalizeJobs, stripHtml } from '../src/ats/normalizers.js';
 import { clusterFor, extractDemands, jobKey } from '../src/jobs/analysis.js';
 import { deriveJobAttributes, filterJobsForDisplay } from '../src/jobs/display-filters.js';
+import { duplicatePairs, normalizeTitle, screenNearDuplicates } from '../src/jobs/dedup.js';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../app.js',import.meta.url),'utf8'),css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 test('native ES module entrypoint',()=>{assert.match(html,/<script type="module" src="app.js"><\/script>/);assert.ok(readFileSync(new URL('../styles.css',import.meta.url),'utf8').length>1000);});
 test('text helpers normalize accents and reject unsafe URLs',()=>{assert.equal(words('Tecnologia Ágil'),'tecnologia agil');assert.equal(hasTerm('data science','Senior Data Science Lead'),true);assert.equal(safeHref('javascript:alert(1)'),'#');});
@@ -51,7 +52,31 @@ test('provider setup keyboard order follows provider, API key, save-key consent,
 
 test('AI setup tab order and checkbox layout follow the visible form sequence',()=>{const setup=html.slice(html.indexOf('id="panel-setup"'),html.indexOf('id="panel-profile"'));const provider=setup.indexOf('id="provider"'),api=setup.indexOf('id="apiKey"'),remember=setup.indexOf('id="rememberKey"'),model=setup.indexOf('id="model"'),advanced=setup.indexOf('class="advanced-connection"');assert.ok(provider>=0&&provider<api&&api<remember&&remember<model&&model<advanced);assert.match(setup,/class="inline-check remember-key"/);assert.match(css,/#panel-setup \.setup-card > \.inline-check\.remember-key\s*\{[^}]*display:\s*flex/s);assert.match(css,/#panel-setup \.setup-card > \.inline-check\.remember-key input\[type="checkbox"\]\s*\{[^}]*width:\s*16px/s);});
 
-test('job results render ten per page, sorted by descending Fit Score with pagination and filter reset',()=>{assert.match(html,/id="jobPagination"/);assert.doesNotMatch(html,/id="sortJobs"/);assert.match(app,/const JOBS_PER_PAGE=10/);assert.match(app,/\}\)\.sort\(\(a,b\)=>Number\(b\.score\|\|0\)-Number\(a\.score\|\|0\)/);assert.doesNotMatch(app,/jobs\.sort\(/);assert.match(app,/function enrichJob\(j,criteria\)/);assert.match(app,/const criteria=currentCriteria\(\);let combined=/);assert.doesNotMatch(app,/isLikelyRelevant\(j,currentCriteria\(\),/);assert.doesNotMatch(app,/enriched\.score>=currentCriteria\(\)/);assert.match(app,/jobs\.slice\(startIndex,startIndex\+JOBS_PER_PAGE\)/);assert.match(app,/Page \$\{currentJobsPage\} of \$\{totalPages\}/);assert.match(app,/currentJobsPage=1;renderJobs\(\)/);assert.match(css,/\.job-pagination/);});
+test('job results render ten per page, sorted by descending Fit Score with pagination and filter reset',()=>{assert.match(html,/id="jobPagination"/);assert.doesNotMatch(html,/id="sortJobs"/);assert.match(app,/const JOBS_PER_PAGE=10/);assert.match(app,/screen\.kept\.sort\(\(a,b\)=>Number\(b\.score\|\|0\)-Number\(a\.score\|\|0\)/);assert.doesNotMatch(app,/jobs\.sort\(/);assert.match(app,/function enrichJob\(j,criteria\)/);assert.match(app,/const criteria=currentCriteria\(\);let combined=/);assert.doesNotMatch(app,/isLikelyRelevant\(j,currentCriteria\(\),/);assert.doesNotMatch(app,/enriched\.score>=currentCriteria\(\)/);assert.match(app,/jobs\.slice\(startIndex,startIndex\+JOBS_PER_PAGE\)/);assert.match(app,/Page \$\{currentJobsPage\} of \$\{totalPages\}/);assert.match(app,/currentJobsPage=1;renderJobs\(\)/);assert.match(css,/\.job-pagination/);});
+
+test('duplicate screen no-ops without a key and pairs only same-title jobs',async()=>{
+ const j=(id,title,score)=>({id,title,score,company:'Acme',location:'Remote'});
+ assert.equal(normalizeTitle('Senior Backend Engineer (Remote)'),'senior backend engineer');
+ assert.notEqual(normalizeTitle('Junior Python Developer'),normalizeTitle('Python Developer'));
+ const jobs=[j('a','Backend Engineer',60),j('b','Backend Engineer (Remote)',80),j('c','Data Scientist',90),j('d','backend engineer',50)];
+ const pairs=duplicatePairs(jobs);
+ assert.equal(pairs.length,2);
+ assert.equal(pairs[0].anchor.id,'b');
+ assert.equal(pairs[0].candidate.id,'a');
+ assert.equal(duplicatePairs(jobs,1).length,1);
+ const result=await screenNearDuplicates(jobs,'',null);
+ assert.equal(result.kept,jobs);assert.equal(result.dropped,0);assert.equal(result.error,null);
+});
+
+test('duplicate screen is wired to an optional session-only key field',()=>{
+ assert.match(html,/id="typesafeKey" type="password"/);
+ assert.match(app,/screenNearDuplicates\(exact,\$\('typesafeKey'\)\.value\.trim\(\),signal\)/);
+ assert.doesNotMatch(app,/localStorage[^)]*typesafe/i);
+ const dedup=readFileSync(new URL('../src/jobs/dedup.js',import.meta.url),'utf8');
+ assert.match(dedup,/DROP_AT = 0\.8/);
+ assert.doesNotMatch(dedup,/state\.profile|candidateProfile/i);
+ assert.match(dedup,/maxPairs = MAX_PAIRS/);
+});
 
 test('job review screens link to each other and Prepare STAR copies the selected job description into JD analysis',()=>{assert.match(app,/function prepareJobAnalysis\(key\)/);assert.match(app,/\$\('jdText'\)\.value=description/);assert.match(app,/id="quickPrepareStar"/);assert.match(app,/id="jobBackToQuickView"/);assert.match(app,/id="jobToStar"/);assert.match(html,/id="backToOpportunity"/);assert.match(app,/backToOpportunity/);});
 
