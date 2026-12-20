@@ -2,7 +2,7 @@
 import { esc, safeHref, hasTerm } from './src/core/text.js';
 import { clusterFor, extractDemands, jobKey } from './src/jobs/analysis.js';
 import { screenNearDuplicates } from './src/jobs/dedup.js';
-import { nearMissCandidates, screenNearMisses } from './src/jobs/recheck.js';
+import { nearMissCandidates, screenNearMisses, splitByScore, visibleResults } from './src/jobs/recheck.js';
 import { screenThinStories } from './src/star/thin.js';
 import { deriveJobAttributes, filterJobsForDisplay } from './src/jobs/display-filters.js';
 import { locationAllowed, isLikelyRelevant, scoreJob } from './src/jobs/matching.js';
@@ -90,8 +90,9 @@ async function runSearch(){
   if(!isSessionOperationCurrent(operation))return;
   renderBoardErrors();
   const detailStats=settled.reduce((sum,r)=>{const s=r.jobs?.detailStats;if(s){sum.requested+=s.requested;sum.analyzed+=s.analyzed;sum.failed+=s.failed;sum.skipped+=s.skipped;}return sum;},{requested:0,analyzed:0,failed:0,skipped:0});
-  const criteria=currentCriteria();let combined=[],nearMiss=[];for(const r of settled){if(r.manual)continue;for(const j of r.jobs){if(!isLikelyRelevant(j,criteria,state.profile))continue;const enriched=enrichJob(j,criteria);if(enriched.score>=criteria.min_score)combined.push(enriched);else if(enriched.score>=25)nearMiss.push(enriched);}}
-  const seen=new Set();const exact=combined.concat(nearMiss).filter(j=>{const k=jobKey(j);if(seen.has(k))return false;seen.add(k);return true;});
+  const criteria=currentCriteria();const scored=[];for(const r of settled){if(r.manual)continue;for(const j of r.jobs){if(isLikelyRelevant(j,criteria,state.profile))scored.push(enrichJob(j,criteria));}}
+  const {passed,nearMiss}=splitByScore(scored,criteria.min_score);
+  const seen=new Set();const exact=passed.concat(nearMiss).filter(j=>{const k=jobKey(j);if(seen.has(k))return false;seen.add(k);return true;});
   const typesafeKey=$('typesafeKey').value.trim();
   const screen=await screenNearDuplicates(exact,typesafeKey,signal);
   if(!isSessionOperationCurrent(operation))return;
@@ -100,7 +101,7 @@ async function runSearch(){
   const recheck=typesafeKey&&misses.length?await screenNearMisses(misses,state.profile,typesafeKey,signal):{shown:[],error:null};
   if(!isSessionOperationCurrent(operation))return;
   if(recheck.error)toast('Relevance recheck unavailable: '+recheck.error);
-  state.jobs=screen.kept.filter(j=>j.score>=criteria.min_score).concat(recheck.shown).sort((a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.company||'').localeCompare(String(b.company||''))||String(a.title||'').localeCompare(String(b.title||'')));
+  state.jobs=visibleResults(screen.kept,recheck.shown,criteria.min_score);
   $('jobCount').textContent=state.jobs.length;$('boardSuccess').textContent=`${success} / ${targets.filter(x=>x.ats!=='manual').length}`;$('searchStatus').textContent=state.searchErrors.length?`${state.searchErrors.length} board(s) could not be queried. Review each diagnostic for an invalid board slug, access restriction or network/CORS issue.`:'Search completed.';$('resultsMeta').textContent=`${state.jobs.length} roles · ${state.searchErrors.length} source errors · ${detailStats.analyzed} SmartRecruiters descriptions analyzed${detailStats.failed?`, ${detailStats.failed} failed`:''}${detailStats.skipped?`, ${detailStats.skipped} not fetched (200 limit)`:''} · results remain in this tab`;renderJobs();if(!state.jobs.length)toast('No matching roles found. Review source errors or broaden filters.');else toast(`${state.jobs.length} matching opportunities found.`);
  }catch(error){if(!signal.aborted)toast(error.message);}
  finally{finishSessionOperation(operation);if(activeSearchOperation===operation){activeSearchOperation=null;$('runSearch').disabled=false;$('runSearch').textContent='Search selected boards →';}}

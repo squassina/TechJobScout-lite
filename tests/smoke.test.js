@@ -7,7 +7,7 @@ import { normalizeJobs, stripHtml } from '../src/ats/normalizers.js';
 import { clusterFor, extractDemands, jobKey } from '../src/jobs/analysis.js';
 import { deriveJobAttributes, filterJobsForDisplay } from '../src/jobs/display-filters.js';
 import { duplicatePairs, normalizeTitle, screenNearDuplicates } from '../src/jobs/dedup.js';
-import { nearMissCandidates, screenNearMisses } from '../src/jobs/recheck.js';
+import { nearMissCandidates, screenNearMisses, splitByScore, visibleResults } from '../src/jobs/recheck.js';
 import { screenThinStories } from '../src/star/thin.js';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../app.js',import.meta.url),'utf8'),css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
 test('native ES module entrypoint',()=>{assert.match(html,/<script type="module" src="app.js"><\/script>/);assert.ok(readFileSync(new URL('../styles.css',import.meta.url),'utf8').length>1000);});
@@ -54,7 +54,7 @@ test('provider setup keyboard order follows provider, API key, save-key consent,
 
 test('AI setup tab order and checkbox layout follow the visible form sequence',()=>{const setup=html.slice(html.indexOf('id="panel-setup"'),html.indexOf('id="panel-profile"'));const provider=setup.indexOf('id="provider"'),api=setup.indexOf('id="apiKey"'),remember=setup.indexOf('id="rememberKey"'),model=setup.indexOf('id="model"'),advanced=setup.indexOf('class="advanced-connection"');assert.ok(provider>=0&&provider<api&&api<remember&&remember<model&&model<advanced);assert.match(setup,/class="inline-check remember-key"/);assert.match(css,/#panel-setup \.setup-card > \.inline-check\.remember-key\s*\{[^}]*display:\s*flex/s);assert.match(css,/#panel-setup \.setup-card > \.inline-check\.remember-key input\[type="checkbox"\]\s*\{[^}]*width:\s*16px/s);});
 
-test('job results render ten per page, sorted by descending Fit Score with pagination and filter reset',()=>{assert.match(html,/id="jobPagination"/);assert.doesNotMatch(html,/id="sortJobs"/);assert.match(app,/const JOBS_PER_PAGE=10/);assert.match(app,/screen\.kept\.filter\(j=>j\.score>=criteria\.min_score\)\.concat\(recheck\.shown\)\.sort\(\(a,b\)=>Number\(b\.score\|\|0\)-Number\(a\.score\|\|0\)/);assert.doesNotMatch(app,/jobs\.sort\(/);assert.match(app,/function enrichJob\(j,criteria\)/);assert.match(app,/const criteria=currentCriteria\(\);let combined=/);assert.doesNotMatch(app,/isLikelyRelevant\(j,currentCriteria\(\),/);assert.doesNotMatch(app,/enriched\.score>=currentCriteria\(\)/);assert.match(app,/jobs\.slice\(startIndex,startIndex\+JOBS_PER_PAGE\)/);assert.match(app,/Page \$\{currentJobsPage\} of \$\{totalPages\}/);assert.match(app,/currentJobsPage=1;renderJobs\(\)/);assert.match(css,/\.job-pagination/);});
+test('job results render ten per page, sorted by descending Fit Score with pagination and filter reset',()=>{assert.match(html,/id="jobPagination"/);assert.doesNotMatch(html,/id="sortJobs"/);assert.match(app,/const JOBS_PER_PAGE=10/);assert.match(app,/state\.jobs=visibleResults\(screen\.kept,recheck\.shown,criteria\.min_score\)/);assert.doesNotMatch(app,/jobs\.sort\(/);assert.match(app,/function enrichJob\(j,criteria\)/);assert.match(app,/const criteria=currentCriteria\(\);const scored=/);assert.doesNotMatch(app,/isLikelyRelevant\(j,currentCriteria\(\),/);assert.doesNotMatch(app,/enriched\.score>=currentCriteria\(\)/);assert.match(app,/jobs\.slice\(startIndex,startIndex\+JOBS_PER_PAGE\)/);assert.match(app,/Page \$\{currentJobsPage\} of \$\{totalPages\}/);assert.match(app,/currentJobsPage=1;renderJobs\(\)/);assert.match(css,/\.job-pagination/);});
 
 test('duplicate screen no-ops without a key and pairs only same-title jobs',async()=>{
  const j=(id,title,score)=>({id,title,score,company:'Acme',location:'Remote'});
@@ -78,6 +78,39 @@ test('duplicate screen is wired to an optional session-only key field',()=>{
  assert.match(dedup,/DROP_AT = 0\.8/);
  assert.doesNotMatch(dedup,/state\.profile|candidateProfile/i);
  assert.match(dedup,/maxPairs = MAX_PAIRS/);
+});
+
+test('score gate hides near misses unless the recheck approves them, once each',()=>{
+ const j=(id,score,company='Acme')=>({id,title:'Engineer',score,company});
+ const {passed,nearMiss}=splitByScore([j('a',60),j('b',42),j('c',20),j('d',30)],45);
+ assert.deepEqual(passed.map(x=>x.id),['a']);
+ assert.deepEqual(nearMiss.map(x=>x.id),['b','d']);
+ const kept=passed.concat(nearMiss);
+ assert.deepEqual(visibleResults(kept,[],45).map(x=>x.id),['a']);
+ assert.deepEqual(visibleResults(kept,[nearMiss[0]],45).map(x=>x.id),['a','b']);
+ assert.deepEqual(visibleResults([j('x',50,'Zeta'),j('y',50,'Acme'),j('z',70)],[],45).map(x=>x.id),['z','y','x']);
+});
+
+test('duplicate pairs ignore punctuation and never cross companies',()=>{
+ assert.equal(normalizeTitle('Senior Engineer - Backend'),normalizeTitle('Senior Engineer, Backend'));
+ const j=(id,company)=>({id,title:'Software Engineer',score:50,company});
+ assert.equal(duplicatePairs([j('a','Acme'),j('b','Zeta')]).length,0);
+ assert.equal(duplicatePairs([j('a','Acme'),j('b','acme')]).length,1);
+});
+
+test('TypeSafe screens share one request: answers drive results, HTTP errors surface',async()=>{
+ const original=globalThis.fetch;
+ try{
+  let sent;
+  globalThis.fetch=async(url,options)=>{sent={url,body:JSON.parse(options.body)};return {ok:true,json:async()=>({answers:{pair_0:{noul:0.9}}})};};
+  const jobs=[{id:'a',title:'Engineer',score:80,company:'Acme'},{id:'b',title:'Engineer',score:60,company:'Acme'}];
+  const r=await screenNearDuplicates(jobs,'key',null);
+  assert.equal(sent.url,'https://api.typesafe.ai/v1/systemone');assert.equal(sent.body.model,'jev-latest');
+  assert.deepEqual(r.kept.map(x=>x.id),['a']);assert.equal(r.dropped,1);
+  globalThis.fetch=async()=>({ok:false,status:503});
+  const failed=await screenNearDuplicates(jobs,'key',null);
+  assert.equal(failed.kept,jobs);assert.equal(failed.error,'HTTP 503');
+ }finally{globalThis.fetch=original;}
 });
 
 test('near-miss recheck keeps only 25-to-gate jobs, capped, and asks consent first',async()=>{
