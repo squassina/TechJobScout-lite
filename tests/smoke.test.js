@@ -120,6 +120,19 @@ test('TypeSafe screens share one request: answers drive results, HTTP errors sur
  }finally{globalThis.fetch=original;}
 });
 
+test('TypeSafe timeout surfaces a timed-out message and keeps the jobs',async(t)=>{
+ const original=globalThis.fetch;
+ t.mock.timers.enable({apis:['setTimeout']});
+ try{
+  globalThis.fetch=(url,options)=>new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(new DOMException('aborted','AbortError'))));
+  const jobs=[{id:'a',title:'Engineer',score:80,company:'Acme'},{id:'b',title:'Engineer',score:60,company:'Acme'}];
+  const pending=screenNearDuplicates(jobs,'key',null);
+  t.mock.timers.tick(15000);
+  const r=await pending;
+  assert.equal(r.error,'Duplicate screen timed out.');assert.equal(r.kept,jobs);assert.equal(r.dropped,0);
+ }finally{globalThis.fetch=original;}
+});
+
 test('near-miss recheck keeps only 25-to-gate jobs, capped, and asks consent first',async()=>{
  const j=(id,title,score)=>({id,title,score,company:'Acme',location:'Remote',description:'Build services.'});
  const jobs=[j('a','Backend Engineer',60),j('b','Backend Engineer',42),j('c','Backend Engineer',40),j('d','Backend Engineer',20),j('e','Backend Engineer',30)];
