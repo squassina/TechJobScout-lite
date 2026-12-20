@@ -12,9 +12,14 @@ case "${1:-start}" in
       exit 0
     fi
     docker rm -f "$NAME" >/dev/null 2>&1 || true
+    # Mount only what the browser loads, on localhost only: the repo may hold a CV or profile JSON.
     docker run -d --rm --name "$NAME" \
-      -v "$REPO:/usr/share/nginx/html:ro" \
-      -p "$PORT:80" \
+      -v "$REPO/index.html:/usr/share/nginx/html/index.html:ro" \
+      -v "$REPO/app.js:/usr/share/nginx/html/app.js:ro" \
+      -v "$REPO/llm-ui.js:/usr/share/nginx/html/llm-ui.js:ro" \
+      -v "$REPO/styles.css:/usr/share/nginx/html/styles.css:ro" \
+      -v "$REPO/src:/usr/share/nginx/html/src:ro" \
+      -p "127.0.0.1:$PORT:80" \
       nginx:alpine
     echo "App: http://localhost:$PORT/"
     ;;
