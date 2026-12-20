@@ -65,7 +65,7 @@ The Fit Score is an evidence-based assessment (0–100), not a hiring prediction
 
 Each criterion is assessed against information available in both the job posting and the candidate profile. Criteria without enough evidence are marked **Unknown** and excluded from the score denominator; they are not treated as a match or a mismatch. The displayed **Assessment Coverage** indicates how much of the weighted model could be evaluated. As a result, a Fit Score should always be read together with its coverage and the supporting job/CV evidence.
 
-Eligibility is reported separately from Fit Score. Location and work-modality preferences can be compared when the candidate has supplied them. Work authorization and language requirements remain unconfirmed unless the available profile provides sufficient evidence. An unknown eligibility status is not a rejection.
+Eligibility is reported separately from Fit Score. Location preferences can be compared when the candidate has supplied them. Work authorization and language requirements remain unconfirmed unless the available profile provides sufficient evidence. An unknown eligibility status is not a rejection.
 
 Jobs are not hidden solely because a location preference is unmet; review the eligibility indicators before deciding whether to apply. Excluded title terms remain a search filter. Always review the original posting and verify its current status.
 

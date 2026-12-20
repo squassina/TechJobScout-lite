@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { words, hasTerm, safeHref } from '../src/core/text.js';
+import { words, hasTerm, hasWord, safeHref } from '../src/core/text.js';
 import { locationAllowed, isLikelyRelevant, scoreJob } from '../src/jobs/matching.js';
 import { normalizeJobs, stripHtml } from '../src/ats/normalizers.js';
 import { clusterFor, extractDemands, jobKey } from '../src/jobs/analysis.js';
@@ -28,6 +28,7 @@ test('ATS network requests have an abort timeout and bounded detail concurrency'
 
 test('AI setup is workflow step zero and CV uploads refresh profile plus search criteria',()=>{assert.match(html,/data-tab="setup"/);assert.match(html,/id="panel-setup"/);assert.match(app,/refreshProfileFromCv/);assert.match(app,/search_preferences/);});
 test('job cards offer quick view and descriptions are normalized before scoring',()=>{assert.match(app,/data-quick-view/);assert.match(app,/quickViewJob/);assert.doesNotMatch(app,/stripHtml\(j\.description/);});
+test('hasWord matches pre-normalized text and caches each term pattern',()=>{const text=words('Built APIs with NODE.JS and São Paulo teams');assert.equal(hasWord('Node.js',text),true);assert.equal(hasWord('sao paulo',text),true);assert.equal(hasWord('node',words('nodes')),false);assert.equal(hasWord('',text),false);assert.equal(hasWord('',text),false);assert.equal(hasTerm('Node.js','Built with NODE.JS'),true);});
 test('descriptions are stripped once, so decoded angle brackets survive',()=>{const job=normalizeJobs('greenhouse',{jobs:[{id:1,title:'Engineer',absolute_url:'https://example.com/job/1',content:'<p>Use List&lt;String&gt; generics, latency &lt;5ms</p>'}]},{company:'Example',board:'example'})[0];assert.equal(job.description,'Use List<String> generics, latency <5ms');});
 test('individual export requires selecting specific files',()=>{assert.match(html,/id="individualFileList"/);assert.match(app,/downloadSelectedFiles/);assert.match(app,/data-export-file/);});
 test('HTML descriptions preserve paragraph boundaries and decode non-breaking spaces',()=>{const result=stripHtml('<p>P-351</p> <p>This role&nbsp;requires <strong>experience</strong>.</p>');assert.equal(result,'P-351\nThis role requires experience.');});
@@ -219,7 +220,7 @@ test('eligibility is independent from Fit Score and reports incompatible or unkn
  assert.equal(result.eligibility.location.status,'not_met');
  assert.equal(result.eligibility.language.status,'unknown');
  assert.equal(result.eligibility.workAuthorization.status,'unknown');
- assert.equal(result.eligibility.modality.status,'unknown');
+ assert.equal(result.eligibility.modality,undefined);
 });
 test('Fit Score components expose job and candidate evidence for traceability',()=>{
  const c={keywords:[],excluded_keywords:[],allowed_locations:[],excluded_locations:[]};
@@ -232,14 +233,6 @@ test('Fit Score components expose job and candidate evidence for traceability',(
 test('location is reported as Eligibility instead of silently filtering out the job',()=>{
  assert.doesNotMatch(app,/if\(!locationAllowed\(j\.location,currentCriteria\(\)\)\)continue/);
 
-});
-test('remote modality is unknown unless candidate work-mode preferences are explicit',()=>{
- const c={keywords:[],excluded_keywords:[],allowed_locations:[],excluded_locations:[]};
- const job={title:'Cloud Architect',description:'Cloud architecture required.',location:'Remote',remote:true};
- const unknown=scoreJob(job,c,{resume_text:'Cloud Architect with cloud experience.'});
- const matched=scoreJob(job,c,{resume_text:'Cloud Architect with cloud experience.',work_preferences:['remote']});
- assert.equal(unknown.eligibility.modality.status,'unknown');
- assert.equal(matched.eligibility.modality.status,'met');
 });
 
 

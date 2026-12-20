@@ -19,7 +19,7 @@ A dimension is Unknown when the posting or profile lacks enough evidence. Unknow
 
 ## Eligibility is separate
 
-Location, work modality, work authorization and language are separate from Fit Score. Unknown means insufficient information, not eligible or ineligible. A location mismatch does not automatically remove a job.
+Location, work authorization and language are separate from Fit Score. Unknown means insufficient information, not eligible or ineligible. A location mismatch does not automatically remove a job.
 
 ## Recommended review
 
