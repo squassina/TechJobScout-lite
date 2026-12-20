@@ -56,7 +56,8 @@ async function refreshProfileFromCv(raw,name='CV'){
  }catch(error){if(isSessionOperationCurrent(operation)){toast('AI extraction failed: '+error.message+'. Using local extraction instead.');localParseCv(raw);}}
  finally{finishSessionOperation(operation);button.disabled=false;button.textContent='Build profile';}
 }
-async function fetchWithTimeout(url,options={},timeoutMs=15000){const controller=new AbortController(),externalSignal=options.signal;const abortFromCaller=()=>controller.abort(externalSignal?.reason);if(externalSignal?.aborted)abortFromCaller();else externalSignal?.addEventListener('abort',abortFromCaller,{once:true});const timer=setTimeout(()=>controller.abort(new Error('Request timed out after 15 seconds')),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal});}finally{clearTimeout(timer);externalSignal?.removeEventListener('abort',abortFromCaller);}}
+const BOARD_TIMEOUT_MS=15000;
+async function fetchWithTimeout(url,options={}){const controller=new AbortController(),externalSignal=options.signal;const abortFromCaller=()=>controller.abort(externalSignal?.reason);if(externalSignal?.aborted)abortFromCaller();else externalSignal?.addEventListener('abort',abortFromCaller,{once:true});const timer=setTimeout(()=>controller.abort(new Error(`Request timed out after ${BOARD_TIMEOUT_MS/1000} seconds`)),BOARD_TIMEOUT_MS);try{return await fetch(url,{...options,signal:controller.signal});}finally{clearTimeout(timer);externalSignal?.removeEventListener('abort',abortFromCaller);}}
 async function fetchBoard(b,signal){
  const url=buildBoardUrl(b);if(!url)throw Error('Manual source: use its external search link.');let raw=[];
  if(b.ats==='gupy'||b.ats==='smartrecruiters'){
