@@ -10,6 +10,9 @@ jobs.json
 star-stories.json
 techjobscout-local-agent.zip
 
+# Dependencies
+node_modules/
+
 # Editor and OS files
 .DS_Store
 .idea/
