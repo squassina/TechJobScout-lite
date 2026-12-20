@@ -29,6 +29,17 @@ export function boardUrl(board, offset = 0) {
   }
 }
 
+/* Shared by the add and edit dialogs. Returns the first problem, or '' when the board is valid.
+ * skipIndex is the board being edited, so it does not count as its own duplicate. */
+export function boardError(boards, { company, ats, board, careersUrl }, skipIndex = -1) {
+  if (!company || !board) return 'Company and board identifier are required.';
+  if (boards.some((item, i) => i !== skipIndex && item.ats === ats && item.board.toLowerCase() === board.toLowerCase())) return 'This board is already configured.';
+  if (ats === 'gupy' && !/^\d+$/.test(board)) return 'Gupy requires a numeric company ID.';
+  if (ats === 'manual' && !/^https:\/\//i.test(board)) return 'For manual sources, enter a full HTTPS careers or search URL.';
+  if (careersUrl && !/^https:\/\//i.test(careersUrl)) return 'Careers page must be a full HTTPS URL.';
+  return '';
+}
+
 export function inspectBoardPayload(ats, data) {
   const envelopes = {
     greenhouse: ['jobs'],
