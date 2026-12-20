@@ -15,16 +15,16 @@ export const DEFAULT_BOARDS = [
   company, ats, board, enabled: true, default: true
 }));
 
-export function boardUrl(board) {
+export function boardUrl(board, offset = 0) {
   const id = encodeURIComponent(String(board.board || '').trim());
   switch (board.ats) {
     case 'greenhouse': return `https://boards-api.greenhouse.io/v1/boards/${id}/jobs?content=true`;
     case 'ashby': return `https://api.ashbyhq.com/posting-api/job-board/${id}`;
     case 'lever': return `https://api.lever.co/v0/postings/${id}?mode=json`;
     case 'workable': return `https://apply.workable.com/api/v1/widget/accounts/${id}?details=true`;
-    case 'smartrecruiters': return `https://api.smartrecruiters.com/v1/companies/${id}/postings?limit=100&offset=0`;
+    case 'smartrecruiters': return `https://api.smartrecruiters.com/v1/companies/${id}/postings?limit=100&offset=${offset}`;
     case 'recruitee': return `https://${id}.recruitee.com/api/offers/`;
-    case 'gupy': return `https://portal.api.gupy.io/api/v1/jobs?companyId=${id}&limit=100&offset=0`;
+    case 'gupy': return `https://portal.api.gupy.io/api/v1/jobs?companyId=${id}&limit=100&offset=${offset}`;
     default: return '';
   }
 }

@@ -28,7 +28,7 @@ function finishSessionOperation(operation){activeSessionOperations.delete(operat
 function cancelSessionOperations(){sessionGeneration++;for(const operation of activeSessionOperations)operation.controller.abort();activeSessionOperations.clear();}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2800)}
 function list(id){return $(id).value.split(',').map(x=>x.trim()).filter(Boolean)}
-function currentCriteria(){return {keywords:[...new Set([...list('keywords'),...(state.profile.skills||[])])],excluded_keywords:list('excludedKeywords'),allowed_locations:list('allowedLocations'),excluded_locations:list('excludedLocations'),min_score:Number($('minScore').value)}}
+function currentCriteria(){return {keywords:list('keywords'),excluded_keywords:list('excludedKeywords'),allowed_locations:list('allowedLocations'),excluded_locations:list('excludedLocations'),min_score:Number($('minScore').value)}}
 function profileFromForm(){state.profile={...state.profile,name:$('candidateName').value.trim(),target_roles:$('targetRoles').value.trim(),summary:$('candidateSummary').value.trim(),skills:list('candidateSkills'),resume_text:state.cv,star_stories:state.stories};}
 function clearProfile(){cancelSessionOperations();state.jobs=[];state.searchErrors=[];state.searched=false;currentJobsPage=1;renderBoardErrors();state.cv='';state.profile={name:'',target_roles:'',summary:'',skills:[],star_stories:[]};state.stories=[];['cvText','candidateName','targetRoles','candidateSummary','candidateSkills'].forEach(id=>$(id).value='');$('cvStatus').textContent='No CV loaded';$('jobCount').textContent='0';$('boardSuccess').textContent='0 / 0';$('resultsMeta').textContent='No search performed yet';$('searchStatus').textContent='Select boards and start your search.';$('panel-star').dataset.targetJob='';$('jdText').value='';$('jdAnalysis').innerHTML='';renderStories();renderJobs();toast('Candidate data and related job results cleared.')}
 function setCv(text,name='CV'){state.cv=text;$('cvText').value=text;$('cvStatus').textContent=`${name} · ${text.length.toLocaleString()} characters`;toast('CV loaded into this session.');}
@@ -57,8 +57,7 @@ async function fetchBoard(b,signal){
  const url=buildBoardUrl(b);if(!url)throw Error('Manual source: use its external search link.');let raw=[];
  if(b.ats==='gupy'||b.ats==='smartrecruiters'){
   for(let offset=0;offset<10000;offset+=100){
-   const pageUrl=b.ats==='gupy'?'https://portal.api.gupy.io/api/v1/jobs?companyId='+encodeURIComponent(b.board)+'&limit=100&offset='+offset:'https://api.smartrecruiters.com/v1/companies/'+encodeURIComponent(b.board)+'/postings?limit=100&offset='+offset;
-   const response=await fetchWithTimeout(pageUrl,{headers:{Accept:'application/json'},signal});if(!response.ok)throw Error('HTTP '+response.status);
+   const response=await fetchWithTimeout(buildBoardUrl(b,offset),{headers:{Accept:'application/json'},signal});if(!response.ok)throw Error('HTTP '+response.status);
    const data=await response.json(),batch=b.ats==='gupy'?(data.data||[]):(data.content||[]);raw.push(...batch);
    if(batch.length<100||(Number.isFinite(data.totalFound)&&raw.length>=data.totalFound))break;
    if(offset===9900)throw Error(b.ats+' pagination reached the 10,000-job safety limit; narrow the board or retry later.');

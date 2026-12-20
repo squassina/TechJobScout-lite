@@ -21,8 +21,7 @@ function assessCriterion(def,jobText,candidate,profile){
   const jobLevels=jobTerms.map(x=>LEVELS.indexOf(x)).filter(x=>x>=0),candidateLevels=uniqueTerms(LEVELS,candidate).map(x=>LEVELS.indexOf(x)).filter(x=>x>=0);
   if(jobLevels.length&&candidateLevels.length){const target=Math.max(...jobLevels),actual=Math.max(...candidateLevels),distance=Math.abs(target-actual),adherence=distance===0?1:distance===1?.75:distance===2?.45:distance===3?.2:0;evidence=uniqueTerms(LEVELS,candidate);return {id:def.id,factor:def.factor,weight:def.weight,status:'evaluated',adherence,points:def.weight*adherence,jobEvidence:jobTerms,candidateEvidence:evidence,detail:adherence===1?'Seniority level aligns with documented career evidence.':adherence>0?'Partial seniority alignment; review scope and responsibilities.':'Documented seniority does not match the requested level.'};}
  }
- if(def.id==='role'){const roleTerms=[...(profile.target_roles||'').split(/[|,;\n]/),...def.terms].map(x=>x.trim()).filter(Boolean);evidence=jobTerms.filter(term=>hasWord(term,candidate));}
- else evidence=jobTerms.filter(term=>hasWord(term,candidate));
+ evidence=jobTerms.filter(term=>hasWord(term,candidate));
  const adherence=jobTerms.length?evidence.length/jobTerms.length:0;
  return {id:def.id,factor:def.factor,weight:def.weight,status:'evaluated',adherence,points:def.weight*adherence,jobEvidence:jobTerms,candidateEvidence:evidence,detail:evidence.length?evidence.join(', '):'No matching evidence was found in the candidate profile.'};
 }
