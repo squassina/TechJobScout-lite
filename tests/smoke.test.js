@@ -27,7 +27,8 @@ test('agent package uses the selected language for exported instructions and pro
 test('ATS network requests have an abort timeout and bounded detail concurrency',()=>{assert.match(app,/new AbortController\(\)/);assert.match(app,/Math\.min\(5,selected\.length\)/);});
 
 test('AI setup is workflow step zero and CV uploads refresh profile plus search criteria',()=>{assert.match(html,/data-tab="setup"/);assert.match(html,/id="panel-setup"/);assert.match(app,/refreshProfileFromCv/);assert.match(app,/search_preferences/);});
-test('job cards offer quick view and descriptions are normalized before scoring',()=>{assert.match(app,/data-quick-view/);assert.match(app,/quickViewJob/);assert.match(app,/description:stripHtml/);});
+test('job cards offer quick view and descriptions are normalized before scoring',()=>{assert.match(app,/data-quick-view/);assert.match(app,/quickViewJob/);assert.doesNotMatch(app,/stripHtml\(j\.description/);});
+test('descriptions are stripped once, so decoded angle brackets survive',()=>{const job=normalizeJobs('greenhouse',{jobs:[{id:1,title:'Engineer',absolute_url:'https://example.com/job/1',content:'<p>Use List&lt;String&gt; generics, latency &lt;5ms</p>'}]},{company:'Example',board:'example'})[0];assert.equal(job.description,'Use List<String> generics, latency <5ms');});
 test('individual export requires selecting specific files',()=>{assert.match(html,/id="individualFileList"/);assert.match(app,/downloadSelectedFiles/);assert.match(app,/data-export-file/);});
 test('HTML descriptions preserve paragraph boundaries and decode non-breaking spaces',()=>{const result=stripHtml('<p>P-351</p> <p>This role&nbsp;requires <strong>experience</strong>.</p>');assert.equal(result,'P-351\nThis role requires experience.');});
 
