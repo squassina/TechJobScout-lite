@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "test:e2e": "node --test e2e/workflow.e2e.js",
-    "check": "node scripts/check-syntax.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/check-boundaries.mjs",
     "check:ats": "node scripts/check-ats-boards.mjs"
   },
   "devDependencies": {
