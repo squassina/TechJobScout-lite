@@ -14,7 +14,8 @@ TechJobScout Lite is a static HTML/CSS/JavaScript application. It has no applica
 - Filter displayed opportunities locally by multiple locations, multiple work models and keywords searched across the complete job description. Location and work-model options are populated from the job results returned by the selected boards. Unknown location/work-model data remains visible. Filters never modify the original posting, Fit Score or viability criteria.
 - Prepare initial STAR drafts with a configured LLM after explicit per-request consent. Every generated story is marked as a draft for candidate verification.
 - Export an agent workspace as a ZIP or select individual files for download for Codex, Claude Code or compatible local agents.
-- Configure your own OpenAI, Gemini, Anthropic, DeepSeek or Moonshot Kimi API key and load models available to that key into a dropdown.\n- Advanced users can connect their own LiteLLM Proxy, Ollama, LM Studio or other OpenAI-compatible local endpoint. TechJobScout does not operate a shared gateway or pay for model usage.
+- Configure your own OpenAI, Gemini, Anthropic, DeepSeek or Moonshot Kimi API key and load models available to that key into a dropdown.
+- Advanced users can connect their own LiteLLM Proxy, Ollama, LM Studio or other OpenAI-compatible local endpoint. TechJobScout does not operate a shared gateway or pay for model usage.
 
 ## Run locally
 
@@ -30,7 +31,7 @@ Open <http://localhost:8000>. The optional local static-file server uses Node.js
 
 - CV contents, extracted profile, board additions, job results and STAR stories are held in JavaScript memory only.
 - The app does not write session data, search history, profile fields, or job results to LocalStorage, IndexedDB, cookies or a database.
-- API keys remain in memory by default. Only explicit opt-in saves them in LocalStorage under `tjs_lite_api_keys`; browser LocalStorage is not encrypted. Users can delete saved keys from API settings.
+- API keys remain in memory by default. Only explicit opt-in saves them in LocalStorage under `tjs_lite_api_keys`; browser LocalStorage is not encrypted. Any script running on the same origin can read it, and all GitHub Pages projects under one domain share an origin. Save keys only on a computer you trust, and use a key with a low spending limit. Users can delete saved keys from API settings.
 - Before an AI request that includes CV or job information, the app asks for explicit consent. Data is sent directly from the browser to the selected provider, under that provider's terms. The TechJobScout project does not proxy or retain the request.
 - Closing or reloading the tab clears session data. Exported files are created only when the user requests them and become the user's responsibility.
 - API keys entered into a provider request are transmitted directly to that provider. Browser-based access may require provider-side CORS support or browser access configuration.
@@ -50,7 +51,13 @@ Open <http://localhost:8000>. The optional local static-file server uses Node.js
 
 **CORS is a browser security boundary.** A public API can still be inaccessible to a static website if its server does not allow the website's origin. The app reports these source failures rather than pretending the search succeeded. Workday and other non-supported ATS boards can be added as manual HTTPS links. No CORS proxy or third-party scraping service is used because that would undermine the privacy and no-backend design.
 
-CV upload in Step 0 uses the selected LLM to update both candidate fields and search preferences. Every upload requires explicit consent before the CV is sent to the provider; declining uses local extraction instead. A dedicated CV-to-job-description analysis is also available. The CV and pasted JD are sent to the provider only after a separate explicit consent prompt.\n\nTarget roles and candidate skills contribute to relevance and scoring. An empty allowed-location list means unrestricted geography, and excluded locations always take precedence.\n\n## Matching model
+CV upload in Step 0 uses the selected LLM to update both candidate fields and search preferences. Every upload requires explicit consent before the CV is sent to the provider; declining uses local extraction instead. A dedicated CV-to-job-description analysis is also available. The CV and pasted JD are sent to the provider only after a separate explicit consent prompt.
+
+Target roles and candidate skills contribute to relevance and scoring. An empty allowed-location list means unrestricted geography, and excluded locations always take precedence.
+
+See [docs/ATS-INTEGRATIONS.md](docs/ATS-INTEGRATIONS.md) for supported endpoints and failure modes. A successful Node.js ATS validation does not prove browser CORS access from GitHub Pages.
+
+## Matching model
 
 The Fit Score is an evidence-based assessment (0–100), not a hiring prediction. It evaluates six dimensions:
 
@@ -68,6 +75,8 @@ Each criterion is assessed against information available in both the job posting
 Eligibility is reported separately from Fit Score. Location preferences can be compared when the candidate has supplied them. Work authorization and language requirements remain unconfirmed unless the available profile provides sufficient evidence. An unknown eligibility status is not a rejection.
 
 Jobs are not hidden solely because a location preference is unmet; review the eligibility indicators before deciding whether to apply. Excluded title terms remain a search filter. Always review the original posting and verify its current status.
+
+See [docs/FIT-SCORE.md](docs/FIT-SCORE.md) for scoring dimensions, Unknown evidence, Assessment Coverage and separate Eligibility signals. The score is a deterministic text-based triage heuristic. It can miss synonyms, context, transferable skills and nuanced seniority, and can overvalue repeated keywords. It is not a hiring prediction; inspect the underlying evidence and original posting.
 
 ## AI providers
 
@@ -99,18 +108,6 @@ npm run test:e2e
 
 Run the application through a static HTTP server and test each configured ATS board, since external APIs and CORS policies are outside the repository's control.
 
-## License
-
-See [LICENSE](LICENSE).
-
-## Fit Score methodology and limitations
-
-See [docs/FIT-SCORE.md](docs/FIT-SCORE.md) for scoring dimensions, Unknown evidence, Assessment Coverage and separate Eligibility signals. The score is a deterministic text-based triage heuristic. It can miss synonyms, context, transferable skills and nuanced seniority, and can overvalue repeated keywords. It is not a hiring prediction; inspect the underlying evidence and original posting.
-
-## ATS integrations and reliability
-
-See [docs/ATS-INTEGRATIONS.md](docs/ATS-INTEGRATIONS.md) for supported endpoints and failure modes. A successful Node.js ATS validation does not prove browser CORS access from GitHub Pages.
-
 ## External dependencies
 
 The static page currently loads PDF.js 3.11.174 and JSZip 3.10.1 from cdnjs, plus DM Sans and Manrope from Google Fonts. These are external runtime dependencies: users need network access to those services, and the app inherits their availability and supply-chain risk. Versions are explicit; do not replace them with floating `latest` URLs. No additional runtime package is introduced by this release.
@@ -118,3 +115,7 @@ The static page currently loads PDF.js 3.11.174 and JSZip 3.10.1 from cdnjs, plu
 ## About the project
 
 TechJobScout Lite is an open-source, static browser workspace for technology professionals across roles and seniority levels. It supports job discovery, evidence-led role review, interview preparation and export to a local AI coding agent. It has no account, backend, database, shared AI gateway or telemetry service. Users bring their own provider credentials and decide whether personal data is sent to that provider.
+
+## License
+
+See [LICENSE](LICENSE).
