@@ -1,5 +1,7 @@
 # TechJobScout Lite
 
+[English](README.md) | [Português (Brasil)](README.pt-BR.md)
+
 **Browser-only job discovery, CV matching, STAR preparation and local-agent export.**
 
 TechJobScout Lite is a static HTML/CSS/JavaScript application. It has no application server, Python runtime, database, account system or telemetry endpoint. Host the repository on GitHub Pages or any static HTTPS host.
