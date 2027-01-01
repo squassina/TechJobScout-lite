@@ -1,3 +1,5 @@
+[English](ATS-INTEGRATIONS.md) | [Português (Brasil)](ATS-INTEGRATIONS.pt-BR.md)
+
 # ATS integrations and source reliability
 
 TechJobScout Lite calls public job-board endpoints directly from the browser. It does not scrape authenticated pages, run a server-side proxy or bypass provider access controls.
