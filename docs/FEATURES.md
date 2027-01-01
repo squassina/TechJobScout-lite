@@ -1,3 +1,5 @@
+[English](FEATURES.md) | [Português (Brasil)](FEATURES.pt-BR.md)
+
 # Feature map
 
 The app is a single static page with five tabs (STEP 0–4). Flows and the user-facing actions inside each:
