@@ -1,3 +1,5 @@
+[English](FIT-SCORE.md) | [Português (Brasil)](FIT-SCORE.pt-BR.md)
+
 # Fit Score, Assessment Coverage and Eligibility
 
 TechJobScout Lite uses a client-side, evidence-based heuristic to help prioritize review. It does not predict hiring outcomes or replace a recruiter's assessment.
